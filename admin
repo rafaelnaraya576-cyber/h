@@ -1,0 +1,236 @@
+-- File: admin_bypass_game2.lua
+-- Executor: Synapse X / Script-Ware
+-- Username: falzieeeee
+-- UserId: 11978589986
+
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+
+-- =====================
+-- STEP 1: spoof IsAdmin
+-- =====================
+local ok1, AdminConfig = pcall(function()
+    return require(RS.Shared.Configs.Admin)
+end)
+
+if ok1 and type(AdminConfig) == "table" then
+    AdminConfig.UserIds[11978589986] = true
+    print("[Falz] Injected UserId: 11978589986")
+
+    AdminConfig.IsAdmin = function(player)
+        if not player then return false end
+        return player.UserId == 11978589986
+            or AdminConfig.UserIds[player.UserId] == true
+    end
+    print("[Falz] IsAdmin spoofed")
+else
+    warn("[Falz] AdminConfig failed: " .. tostring(AdminConfig))
+end
+
+-- =====================
+-- STEP 2: grab Remotes
+-- =====================
+local ok2, Remotes = pcall(function()
+    return require(RS.Shared.Remotes)
+end)
+
+if not ok2 then
+    warn("[Falz] Remotes failed: " .. tostring(Remotes))
+    return
+end
+print("[Falz] Remotes loaded")
+
+if type(Remotes) == "table" then
+    print("[Falz] Remotes keys:")
+    for k, v in pairs(Remotes) do
+        print("  " .. tostring(k) .. " = " .. type(v))
+    end
+end
+
+-- =====================
+-- STEP 3: invoke admin command
+-- =====================
+local function AdminCall(action, params)
+    params = params or {}
+    params.Scope = params.Scope or "Server"
+    params.Mode  = params.Mode  or "Announce"
+
+    local ok, result = pcall(function()
+        return Remotes.Invoke("Admin", "Do", action, params)
+    end)
+
+    if ok and type(result) == "table" then
+        if result.Ok then
+            print("[Falz] " .. action .. " → OK: " .. tostring(result.Text or "Done"))
+        else
+            print("[Falz] " .. action .. " → FAIL: " .. tostring(result.Reason or "unknown"))
+        end
+        return result
+    else
+        warn("[Falz] Invoke failed: " .. tostring(result))
+        return nil
+    end
+end
+
+task.wait(1)
+print("[Falz] Testing State call...")
+AdminCall("State", { Raw = true })
+
+-- =====================
+-- GUI
+-- =====================
+pcall(function()
+    if game.CoreGui:FindFirstChild("FalzGame2GUI") then
+        game.CoreGui.FalzGame2GUI:Destroy()
+    end
+end)
+
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "FalzGame2GUI"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 360, 0, 500)
+main.Position = UDim2.new(0.5, -180, 0.5, -250)
+main.BackgroundColor3 = Color3.fromRGB(12, 12, 20)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+local ms = Instance.new("UIStroke", main)
+ms.Color = Color3.fromRGB(220, 160, 20)
+ms.Thickness = 1.5
+
+local hdr = Instance.new("Frame", main)
+hdr.Size = UDim2.new(1, 0, 0, 44)
+hdr.BackgroundColor3 = Color3.fromRGB(180, 120, 10)
+hdr.BorderSizePixel = 0
+Instance.new("UICorner", hdr).CornerRadius = UDim.new(0, 10)
+local hfix = Instance.new("Frame", hdr)
+hfix.Size = UDim2.new(1, 0, 0.5, 0)
+hfix.Position = UDim2.new(0, 0, 0.5, 0)
+hfix.BackgroundColor3 = Color3.fromRGB(180, 120, 10)
+hfix.BorderSizePixel = 0
+
+local htitle = Instance.new("TextLabel", hdr)
+htitle.Size = UDim2.new(1, -44, 1, 0)
+htitle.Position = UDim2.new(0, 12, 0, 0)
+htitle.BackgroundTransparency = 1
+htitle.Text = "⭐ Falz Admin — Game 2"
+htitle.TextColor3 = Color3.new(1, 1, 1)
+htitle.TextSize = 14
+htitle.Font = Enum.Font.GothamMedium
+htitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local xbtn = Instance.new("TextButton", hdr)
+xbtn.Size = UDim2.new(0, 28, 0, 28)
+xbtn.Position = UDim2.new(1, -34, 0.5, -14)
+xbtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+xbtn.Text = "✕"
+xbtn.TextColor3 = Color3.new(1, 1, 1)
+xbtn.TextSize = 12
+xbtn.Font = Enum.Font.GothamMedium
+xbtn.BorderSizePixel = 0
+Instance.new("UICorner", xbtn).CornerRadius = UDim.new(0, 6)
+xbtn.Activated:Connect(function() main.Visible = false end)
+
+local statusLbl = Instance.new("TextLabel", main)
+statusLbl.Size = UDim2.new(1, -12, 0, 24)
+statusLbl.Position = UDim2.new(0, 6, 0, 50)
+statusLbl.BackgroundTransparency = 1
+statusLbl.Text = "ready — falzieeeee"
+statusLbl.TextColor3 = Color3.fromRGB(180, 180, 200)
+statusLbl.TextSize = 11
+statusLbl.Font = Enum.Font.Gotham
+statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local CMDS = {
+    { "💰 x2 Money 15m",    "Boost", { Kind="Money", Mult=2,  Minutes=15 } },
+    { "🍀 x2 Luck 15m",     "Boost", { Kind="Luck",  Mult=2,  Minutes=15 } },
+    { "⭐ x2 XP 15m",       "Boost", { Kind="Xp",    Mult=2,  Minutes=15 } },
+    { "💰 x10 Money 15m",   "Boost", { Kind="Money", Mult=10, Minutes=15 } },
+    { "🍀 x32 Luck 15m",    "Boost", { Kind="Luck",  Mult=32, Minutes=15 } },
+    { "🎁 Give Cash",       "Give",  { Kind="Money", Amount=1000000 } },
+    { "🎁 Give Lucky x10",  "Give",  { Kind="Lucky", Amount=10 } },
+    { "🎁 Give Levels x10", "Give",  { Kind="Levels",Amount=10 } },
+    { "☄ Meteor Shower",    "Show",  { Act="MeteorShower" } },
+    { "💵 Cash Rain",       "Show",  { Act="CashRain" } },
+    { "🌙 Moon Gravity",    "Show",  { Act="MoonGravity" } },
+    { "🎆 Grand Finale",    "Show",  { Act="Finale" } },
+    { "📊 Check State",     "State", { Raw=true } },
+}
+
+local scroll = Instance.new("ScrollingFrame", main)
+scroll.Size = UDim2.new(1, -12, 1, -120)
+scroll.Position = UDim2.new(0, 6, 0, 80)
+scroll.BackgroundTransparency = 1
+scroll.ScrollBarThickness = 3
+scroll.ScrollBarImageColor3 = Color3.fromRGB(220, 160, 20)
+scroll.BorderSizePixel = 0
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.CanvasSize = UDim2.new(0,0,0,0)
+
+local grid = Instance.new("UIGridLayout", scroll)
+grid.CellSize = UDim2.new(0.5, -5, 0, 36)
+grid.CellPadding = UDim2.new(0, 5, 0, 5)
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+local gpad = Instance.new("UIPadding", scroll)
+gpad.PaddingLeft = UDim.new(0, 2)
+gpad.PaddingRight = UDim.new(0, 2)
+gpad.PaddingTop = UDim.new(0, 4)
+
+for i, entry in ipairs(CMDS) do
+    local btn = Instance.new("TextButton", scroll)
+    btn.LayoutOrder = i
+    btn.BackgroundColor3 = Color3.fromRGB(20, 20, 32)
+    btn.Text = entry[1]
+    btn.TextColor3 = Color3.fromRGB(210, 210, 220)
+    btn.TextSize = 11
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextWrapped = true
+    btn.BorderSizePixel = 0
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+    local bs = Instance.new("UIStroke", btn)
+    bs.Color = Color3.fromRGB(40, 40, 60)
+    bs.Thickness = 1
+    btn.MouseEnter:Connect(function()
+        bs.Color = Color3.fromRGB(220, 160, 20)
+    end)
+    btn.MouseLeave:Connect(function()
+        bs.Color = Color3.fromRGB(40, 40, 60)
+    end)
+    btn.Activated:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(80, 60, 10)
+        statusLbl.Text = "calling: " .. entry[2]
+        statusLbl.TextColor3 = Color3.fromRGB(180, 180, 200)
+        local result = AdminCall(entry[2], entry[3])
+        if result then
+            statusLbl.Text = result.Ok
+                and "✓ " .. tostring(result.Text or "done")
+                or  "✗ " .. tostring(result.Reason or "failed")
+            statusLbl.TextColor3 = result.Ok
+                and Color3.fromRGB(100, 220, 100)
+                or  Color3.fromRGB(220, 80, 80)
+        end
+        task.wait(0.2)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 20, 32)
+    end)
+end
+
+local toggleBtn = Instance.new("TextButton", gui)
+toggleBtn.Size = UDim2.new(0, 44, 0, 44)
+toggleBtn.Position = UDim2.new(0, 10, 0.5, -22)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(180, 120, 10)
+toggleBtn.Text = "⭐"
+toggleBtn.TextSize = 20
+toggleBtn.Font = Enum.Font.GothamMedium
+toggleBtn.TextColor3 = Color3.new(1,1,1)
+toggleBtn.BorderSizePixel = 0
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(1, 0)
+toggleBtn.Activated:Connect(function()
+    main.Visible = not main.Visible
+end)
+
+print("[Falz] Game 2 admin bypass loaded — userId: 11978589986")
